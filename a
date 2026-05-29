@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WriteForce - Recall Typing Practice</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=K2D:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+    
+    <!-- SheetJS -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- Mammoth.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+    
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        /* ============================================
+           GLOBAL STYLES & VARIABLES
+        ============================================ */
+        :root {
+            /* Light Mode Colors */
+            --primary: #809671;
+            --secondary: #E5D2B8;
+            --accent: #725C3A;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-tertiary: #e9ecef;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --shadow-lg: rgba(0, 0, 0, 0.15);
+        }
+        
+        [data-theme="dark"] {
+            /* Dark Mode Colors */
+            --primary: #9ab088;
+            --secondary: #d4c5ad;
+            --accent: #8d7456;
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #242424;
+            --bg-tertiary: #2e2e2e;
+            --text-primary: #e9ecef;
+            --text-secondary: #adb5bd;
+            --border-color: #404040;
+            --shadow: rgba(0, 0, 0, 0.3);
+            --shadow-lg: rgba(0, 0, 0, 0.5);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'K2D', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s, color 0.3s;
+            overflow-x: hidden;
+        }
+        
+        /* ============================================
+           UTILITY CLASSES
+        ============================================ */
+        .hidden {
+            display: none !important;
+        }
+        
+        .flex {
+            display: flex;
+        }
+        
+        .flex-col {
+            flex-direction: column;
+        }
+        
+        .items-center {
+            align-items: center;
+        }
+        
+        .justify-center {
+            justify-content: center;
+        }
+        
+        .justify-between {
+            justify-content: space-between;
+        }
+        
+        .gap-1 { gap: 0.5rem; }
+        .gap-2 { gap: 1rem; }
+        .gap-3 { gap: 1.5rem; }
+        .gap-4 { gap: 2rem; }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .w-full {
+            width: 100%;
+        }
+        
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+        
+        .p-1 { padding: 0.5rem; }
+        .p-2 { padding: 1rem; }
+        .p-3 { padding: 1.5rem; }
+        .p-4 { padding: 2rem; }
+        
+        /* ============================================
+           AUTH SCREEN
+        ============================================ */
+        #auth-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            padding: 1rem;
+        }
+        
+        .auth-container {
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 2.5rem;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 10px 40px var(--shadow-lg);
+        }
+        
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .auth-logo h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .auth-logo p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 0.75rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'K2D', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .auth-tab.active {
+            color: var(--primary);
+        }
+        
+        .auth-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+        }
+        
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .form-group label {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .form-group input {
+            padding: 0.875rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'K2D', sans-serif;
+            font-size: 1rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .btn {
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'K2D', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+        }
+        
+        .btn-google {
+            background: white;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+        
+        .btn-google:hover {
+            background: #f8f9fa;
+            border-color: var(--primary);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-icon {
+            padding: 0.5rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+        
+        .divider span {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .forgot-password {
+            text-align: right;
+            margin-top: -0.5rem;
+        }
+        
+        .forgot-password a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+        
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+        
+        /* ============================================
+           MAIN APP LAYOUT
+        ============================================ */
+        #app-screen {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .sidebar-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .sidebar-nav {
+            flex: 1;
+            padding: 1rem 0;
+            overflow-y: auto;
+        }
+        
+        .nav-item {
+            padding: 0.875rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover {
+            background: var(--bg-tertiary);
+        }
+        
+        .nav-item.active {
+            background: var(--bg-tertiary);
+            border-left-color: var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .sidebar-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .user-details {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .user-rank {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .top-bar {
+            height: 64px;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .theme-toggle {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'K2D', sans-serif;
+            color: var(--text-primary);
+        }
+        
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            background: var(--bg-primary);
+        }
+        
+        /* ============================================
+           DASHBOARD TAB
+        ============================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+        
+        .stat-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .stat-icon.primary { background: rgba(128, 150, 113, 0.2); color: var(--primary); }
+        .stat-icon.success { background: rgba(40, 167, 69, 0.2); color: var(--success); }
+        .stat-icon.info { background: rgba(23, 162, 184, 0.2); color: var(--info); }
+        .stat-icon.warning { background: rgba(255, 193, 7, 0.2); color: var(--warning); }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .stat-trend {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+        
+        .stat-trend.up { color: var(--success); }
+        .stat-trend.down { color: var(--danger); }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        
+        .chart-card h3 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .streak-calendar {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        
+        .calendar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.5rem;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .calendar-day.header {
+            background: none;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        
+        .calendar-day.active {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .calendar-day.today {
+            border: 2px solid var(--primary);
+        }
+        
+        .rank-display {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: 12px;
+            padding: 2rem;
+            color: white;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .rank-badge {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            border: 4px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .rank-name {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .rank-hours {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .rank-progress {
+            margin-top: 1.5rem;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+        
+        /* ============================================
+           LESSONS TAB
+        ============================================ */
+        .lessons-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .search-bar {
+            flex: 1;
+            min-width: 250px;
+            max-width: 400px;
+            position: relative;
+        }
+        
+        .search-bar input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'K2D', sans-serif;
+            font-size: 1rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+        
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        
+        .lessons-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .lessons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .lesson-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .lesson-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px var(--shadow);
+            border-color: var(--primary);
+        }
+        
+        .lesson-card-header {
+            margin-bottom: 1rem;
+        }
+        
+        .lesson-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .lesson-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+        
+        .lesson-content-preview {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .lesson-stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.875rem;
+        }
+        
+        .lesson-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        .empty-state p {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+        
+        /* ============================================
+           PRACTICE TAB
+        ============================================ */
+        .practice-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .practice-setup {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .setup-section {
+            margin-bottom: 2rem;
+        }
+        
+        .setup-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .setup-section h3 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .option-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .option-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 1rem;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'K2D', sans-serif;
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: var(--bg-tertiary);
+        }
+        
+        .option-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .practice-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .practice-area.hidden-mode,
+        .practice-area.full-width {
+            grid-template-columns: 1fr;
+        }
+        
+        .reference-panel,
+        .input-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .panel-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+        
+        .reference-text {
+            flex: 1;
+            font-size: 1.125rem;
+            line-height: 1.8;
+            color: var(--text-primary);
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+        
+        .practice-textarea {
+            flex: 1;
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'K2D', sans-serif;
+            font-size: 1.125rem;
+            line-height: 1.8;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            resize: none;
+        }
+        
+        .practice-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .practice-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .timer-display {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-size: 1.125rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .results-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+        }
+        
+        .results-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .results-score {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .results-grade {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .results-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .result-stat {
+            text-align: center;
+            padding: 1rem;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+        
+        .result-stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .result-stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .comparison-panel {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .comparison-text {
+            font-family: monospace;
+            line-height: 2;
+            font-size: 1rem;
+        }
+        
+        .text-correct {
+            background: rgba(40, 167, 69, 0.2);
+            color: var(--success);
+        }
+        
+        .text-wrong {
+            background: rgba(220, 53, 69, 0.2);
+            color: var(--danger);
+            text-decoration: line-through;
+        }
+        
+        .text-missing {
+            background: rgba(255, 193, 7, 0.2);
+            color: var(--warning);
+        }
+        
+        /* ============================================
+           ACHIEVEMENTS TAB
+        ============================================ */
+        .achievements-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .rank-timeline {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 3rem;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-color);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 2rem;
+            padding-left: 2rem;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            left: -2.5rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            border: 3px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .timeline-item.completed .timeline-marker {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        
+        .timeline-item.current .timeline-marker {
+            background: var(--warning);
+            border-color: var(--warning);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .timeline-content {
+            background: var(--bg-primary);
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+        
+        .timeline-rank {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .timeline-hours {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .badge-collection {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .badge-item {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .badge-item.unlocked {
+            border-color: var(--primary);
+        }
+        
+        .badge-item.locked {
+            opacity: 0.4;
+            filter: grayscale(100%);
+        }
+        
+        .badge-icon {
+            font-size: 3rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .badge-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .badge-requirement {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        /* ============================================
+           ABOUT TAB
+        ============================================ */
+        .about-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .about-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .about-section h2 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .about-section h3 {
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .about-section p {
+            line-height: 1.8;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+        
+        .about-section ul {
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .about-section li {
+            line-height: 1.8;
+            margin-bottom: 0.5rem;
+        }
+        
+        .qr-container {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        #qr-code {
+            display: inline-block;
+            padding: 1rem;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        /* ============================================
+           MODAL
+        ============================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        
+        .modal {
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+        
+        /* ============================================
+           TOAST NOTIFICATIONS
+        ============================================ */
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .toast {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            min-width: 300px;
+            box-shadow: 0 4px 12px var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .toast.info {
+            border-left: 4px solid var(--info);
+        }
+        
+        .toast-icon {
+            font-size: 1.25rem;
+        }
+        
+        .toast-message {
+            flex: 1;
+        }
+        
+        /* ============================================
+           RESPONSIVE DESIGN
+        ============================================ */
+        @media (max-width: 1024px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .practice-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                z-index: 100;
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .menu-toggle {
+                display: block;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .lessons-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .content-area {
+                padding: 1rem;
+            }
+            
+            .auth-container {
+                padding: 1.5rem;
+            }
+            
+            .page-title {
+                font-size: 1.25rem;
+            }
+            
+            .top-bar {
+                padding: 0 1rem;
+            }
+            
+            .modal {
+                padding: 1.5rem;
+            }
+            
+            .toast-container {
+                left: 1rem;
+                right: 1rem;
+            }
+            
+            .toast {
+                min-width: auto;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .auth-logo h1 {
+                font-size: 2rem;
+            }
+            
+            .option-group {
+                flex-direction: column;
+            }
+            
+            .option-btn {
+                min-width: auto;
+            }
+            
+            .results-score {
+                font-size: 3rem;
+            }
+            
+            .calendar-grid {
+                gap: 0.25rem;
+            }
+        }
+        
+        /* ============================================
+           LOADING SPINNER
+        ============================================ */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* ============================================
+           CUSTOM SCROLLBAR
+        ============================================ */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+    
+    <!-- Auth Screen -->
+    <div id="auth-screen">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <h1>✍️ WriteForce</h1>
+                <p>Master English Through Recall Typing</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Đăng nhập</button>
+                <button class="auth-tab" data-tab="register">Đăng ký</button>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+                <div class="forgot-password">
+                    <a href="#" id="forgot-password-link">Quên mật khẩu?</a>
+                </div>
+                <button type="submit" class="btn btn-primary w-full">
+                    Đăng nhập
+                </button>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label>Tên hiển thị</label>
+                    <input type="text" id="register-name" placeholder="Nguyễn Văn A" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="register-email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="register-password" placeholder="••••••••" required>
+                </div>
+                <div class="form-group">
+                    <label>Xác nhận mật khẩu</label>
+                    <input type="password" id="register-password-confirm" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-full">
+                    Tạo tài khoản
+                </button>
+            </form>
+            
+            <div class="divider">
+                <span>hoặc</span>
+            </div>
+            
+            <button class="btn btn-google w-full" id="google-login">
+                <svg width="18" height="18" viewBox="0 0 18 18">
+                    <path fill="#4285F4" d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.6a7.8 7.8 0 0 0 2.38-5.88c0-.57-.05-.66-.15-1.18z"/>
+                    <path fill="#34A853" d="M8.98 17c2.16 0 3.97-.72 5.3-1.94l-2.6-2a4.8 4.8 0 0 1-7.18-2.54H1.83v2.07A8 8 0 0 0 8.98 17z"/>
+                    <path fill="#FBBC05" d="M4.5 10.52a4.8 4.8 0 0 1 0-3.04V5.41H1.83a8 8 0 0 0 0 7.18l2.67-2.07z"/>
+                    <path fill="#EA4335" d="M8.98 4.18c1.17 0 2.23.4 3.06 1.2l2.3-2.3A8 8 0 0 0 1.83 5.4L4.5 7.49a4.77 4.77 0 0 1 4.48-3.3z"/>
+                </svg>
+                Đăng nhập bằng Google
+            </button>
+            
+            <button class="btn btn-secondary w-full mt-2" id="guest-mode-btn">
+                🚀 Dùng thử ngay (Không cần đăng ký)
+            </button>
+        </div>
+    </div>
+    
+    <!-- App Screen -->
+    <div id="app-screen" class="hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">✍️ WriteForce</div>
+                <button class="btn btn-icon btn-secondary menu-toggle" id="sidebar-close">×</button>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-item active" data-tab="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item" data-tab="lessons">
+                    <span class="nav-icon">📚</span>
+                    <span>Quản lý bài</span>
+                </div>
+                <div class="nav-item" data-tab="practice">
+                    <span class="nav-icon">✏️</span>
+                    <span>Luyện tập</span>
+                </div>
+                <div class="nav-item" data-tab="achievements">
+                    <span class="nav-icon">🏆</span>
+                    <span>Thành tích</span>
+                </div>
+                <div class="nav-item" data-tab="about">
+                    <span class="nav-icon">ℹ️</span>
+                    <span>Về WriteForce</span>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar">U</div>
+                    <div class="user-details">
+                        <div class="user-name" id="user-name">Guest User</div>
+                        <div class="user-rank" id="user-rank">Tân binh</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary w-full btn-sm" id="logout-btn">
+                    Đăng xuất
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="top-bar">
+                <div class="top-bar-left">
+                    <button class="menu-toggle" id="menu-toggle">☰</button>
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                </div>
+                <div class="top-bar-right">
+                    <button class="theme-toggle" id="theme-toggle">
+                        <span id="theme-icon">🌙</span>
+                        <span id="theme-text">Dark</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="content-area">
+                <!-- Dashboard Tab -->
+                <div id="tab-dashboard" class="tab-content">
+                    <div class="rank-display">
+                        <div class="rank-badge" id="current-rank-badge">🎖️</div>
+                        <div class="rank-name" id="current-rank-name">Tân binh</div>
+                        <div class="rank-hours" id="current-rank-hours">0 giờ học</div>
+                        <div class="rank-progress">
+                            <div>Tiến độ đến cấp bậc tiếp theo</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="rank-progress-fill" style="width: 0%"></div>
+                            </div>
+                            <div class="mt-1" id="rank-progress-text">0 / 10 giờ</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-icon primary">⏱️</div>
+                                <div>
+                                    <div class="stat-label">Tổng giờ học</div>
+                                </div>
+                            </div>
+                            <div class="stat-value" id="total-hours">0</div>
+                            <div class="stat-trend up">+0% so với tuần trước</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-icon success">🔥</div>
+                                <div>
+                                    <div class="stat-label">Streak hiện tại</div>
+                                </div>
+                            </div>
+                            <div class="stat-value" id="current-streak">0</div>
+                            <div class="stat-trend">ngày liên tiếp</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-icon info">📝</div>
+                                <div>
+                                    <div class="stat-label">Bài đã luyện</div>
+                                </div>
+                            </div>
+                            <div class="stat-value" id="total-lessons">0</div>
+                            <div class="stat-trend">bài</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-icon warning">🎯</div>
+                                <div>
+                                    <div class="stat-label">Độ chính xác TB</div>
+                                </div>
+                            </div>
+                            <div class="stat-value" id="avg-accuracy">0%</div>
+                            <div class="stat-trend">trung bình</div>
+                        </div>
+                    </div>
+                    
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <h3>Thống kê theo tuần</h3>
+                            <div class="chart-container">
+                                <canvas id="weekly-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <h3>Độ chính xác theo thời gian</h3>
+                            <div class="chart-container">
+                                <canvas id="accuracy-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="streak-calendar">
+                        <div class="calendar-header">
+                            <h3>Lịch sử học tập</h3>
+                            <div>
+                                <button class="btn btn-sm btn-secondary" id="prev-month">‹</button>
+                                <span id="calendar-month">Tháng 1, 2024</span>
+                                <button class="btn btn-sm btn-secondary" id="next-month">›</button>
+                            </div>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid">
+                            <!-- Calendar will be generated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Lessons Tab -->
+                <div id="tab-lessons" class="tab-content hidden">
+                    <div class="lessons-header">
+                        <div class="search-bar">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="lesson-search" placeholder="Tìm kiếm bài...">
+                        </div>
+                        <div class="lessons-actions">
+                            <button class="btn btn-primary" id="add-lesson-btn">
+                                ➕ Thêm bài mới
+                            </button>
+                            <button class="btn btn-secondary" id="import-lesson-btn">
+                                📥 Import
+                            </button>
+                            <button class="btn btn-secondary" id="export-lessons-btn">
+                                📤 Export
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="lessons-grid" id="lessons-grid">
+                        <!-- Lessons will be rendered here -->
+                    </div>
+                    
+                    <div class="empty-state hidden" id="lessons-empty">
+                        <div class="empty-state-icon">📚</div>
+                        <h3>Chưa có bài luyện nào</h3>
+                        <p>Hãy thêm bài luyện đầu tiên của bạn!</p>
+                        <button class="btn btn-primary" id="add-first-lesson">
+                            ➕ Thêm bài mới
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Practice Tab -->
+                <div id="tab-practice" class="tab-content hidden">
+                    <div class="practice-container">
+                        <!-- Setup Phase -->
+                        <div id="practice-setup">
+                            <div class="practice-setup">
+                                <div class="setup-section">
+                                    <h3>Chọn bài luyện</h3>
+                                    <select id="practice-lesson-select" class="form-group input w-full" style="padding: 0.875rem; border: 2px solid var(--border-color); border-radius: 8px; font-family: 'K2D', sans-serif; font-size: 1rem; background: var(--bg-primary); color: var(--text-primary);">
+                                        <option value="">-- Chọn bài --</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="setup-section">
+                                    <h3>Chế độ luyện tập</h3>
+                                    <div class="option-group">
+                                        <button class="option-btn active" data-mode="hidden">
+                                            🙈 Hidden Mode<br>
+                                            <small>Ẩn hoàn toàn</small>
+                                        </button>
+                                        <button class="option-btn" data-mode="read-hide-write">
+                                            👁️ Read-Hide-Write<br>
+                                            <small>Đọc rồi ẩn</small>
+                                        </button>
+                                        <button class="option-btn" data-mode="side-by-side">
+                                            📄 Side by Side<br>
+                                            <small>Hiển thị song song</small>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="setup-section">
+                                    <h3>Phạm vi luyện tập</h3>
+                                    <div class="option-group">
+                                        <button class="option-btn active" data-scope="sentence">
+                                            📝 Theo câu
+                                        </button>
+                                        <button class="option-btn" data-scope="paragraph">
+                                            📋 Theo đoạn
+                                        </button>
+                                        <button class="option-btn" data-scope="full">
+                                            📄 Toàn bài
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="setup-section">
+                                    <h3>Chế độ chấm điểm</h3>
+                                    <div class="option-group">
+                                        <button class="option-btn active" data-grading="practice">
+                                            ✅ Practice Mode<br>
+                                            <small>Chấm thời gian thực</small>
+                                        </button>
+                                        <button class="option-btn" data-grading="exam">
+                                            📝 Exam Mode<br>
+                                            <small>Chỉ chấm khi nộp</small>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="setup-section">
+                                    <h3>Độ nghiêm ngặt</h3>
+                                    <div class="option-group">
+                                        <button class="option-btn active" data-strictness="strict">
+                                            🔍 Strict Mode<br>
+                                            <small>Chính xác từng ký tự</small>
+                                        </button>
+                                        <button class="option-btn" data-strictness="word">
+                                            📝 Word Mode<br>
+                                            <small>So sánh theo từ</small>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center mt-4">
+                                    <button class="btn btn-primary" id="start-practice-btn" disabled>
+                                        Bắt đầu luyện tập
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Practice Phase -->
+                        <div id="practice-active" class="hidden">
+                            <div class="practice-area" id="practice-area">
+                                <div class="reference-panel" id="reference-panel">
+                                    <div class="panel-header">
+                                        <div class="panel-title">Bài mẫu</div>
+                                        <button class="btn btn-sm btn-secondary" id="toggle-reference">
+                                            👁️ Ẩn/Hiện
+                                        </button>
+                                    </div>
+                                    <div class="reference-text" id="reference-text">
+                                        <!-- Reference text will be displayed here -->
+                                    </div>
+                                </div>
+                                
+                                <div class="input-panel">
+                                    <div class="panel-header">
+                                        <div class="panel-title">Nhập bài của bạn</div>
+                                        <div class="timer-display">
+                                            <span>⏱️</span>
+                                            <span id="practice-timer">00:00</span>
+                                        </div>
+                                    </div>
+                                    <textarea class="practice-textarea" id="practice-input" placeholder="Bắt đầu nhập..."></textarea>
+                                    <div id="live-feedback" class="mt-2" style="font-size: 0.875rem; color: var(--text-secondary);"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="practice-controls mt-3">
+                                <button class="btn btn-secondary" id="pause-practice-btn">
+                                    ⏸️ Tạm dừng
+                                </button>
+                                <button class="btn btn-success" id="submit-practice-btn">
+                                    ✅ Nộp bài
+                                </button>
+                                <button class="btn btn-danger" id="cancel-practice-btn">
+                                    ❌ Hủy
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Results Phase -->
+                        <div id="practice-results" class="hidden">
+                            <div class="results-panel">
+                                <div class="results-header">
+                                    <div class="results-score" id="results-accuracy">95%</div>
+                                    <div class="results-grade" id="results-grade">Xuất sắc!</div>
+                                </div>
+                                
+                                <div class="results-stats">
+                                    <div class="result-stat">
+                                        <div class="result-stat-value" id="result-correct">0</div>
+                                        <div class="result-stat-label">Từ đúng</div>
+                                    </div>
+                                    <div class="result-stat">
+                                        <div class="result-stat-value" id="result-wrong">0</div>
+                                        <div class="result-stat-label">Từ sai</div>
+                                    </div>
+                                    <div class="result-stat">
+                                        <div class="result-stat-value" id="result-missing">0</div>
+                                        <div class="result-stat-label">Từ thiếu</div>
+                                    </div>
+                                    <div class="result-stat">
+                                        <div class="result-stat-value" id="result-time">0:00</div>
+                                        <div class="result-stat-label">Thời gian</div>
+                                    </div>
+                                    <div class="result-stat">
+                                        <div class="result-stat-value" id="result-wpm">0</div>
+                                        <div class="result-stat-label">WPM</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="comparison-panel">
+                                    <h3 class="mb-2">So sánh chi tiết</h3>
+                                    <div class="comparison-text" id="comparison-text">
+                                        <!-- Comparison will be shown here -->
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center">
+                                    <button class="btn btn-primary" id="practice-again-btn">
+                                        🔄 Luyện lại
+                                    </button>
+                                    <button class="btn btn-secondary" id="new-practice-btn">
+                                        ➕ Bài mới
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Achievements Tab -->
+                <div id="tab-achievements" class="tab-content hidden">
+                    <div class="achievements-container">
+                        <div class="rank-timeline">
+                            <h2 class="mb-3">Hành trình quân ngũ</h2>
+                            <div class="timeline" id="rank-timeline">
+                                <!-- Timeline will be generated here -->
+                            </div>
+                        </div>
+                        
+                        <h2 class="mb-3">Bộ sưu tập huy hiệu</h2>
+                        <div class="badge-collection" id="badge-collection">
+                            <!-- Badges will be generated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- About Tab -->
+                <div id="tab-about" class="tab-content hidden">
+                    <div class="about-container">
+                        <div class="about-section">
+                            <h2>Về WriteForce</h2>
+                            <p>
+                                WriteForce là ứng dụng luyện viết tiếng Anh theo phương pháp <strong>Recall Typing Practice</strong> - 
+                                một phương pháp học tập hiệu quả dựa trên nguyên lý ghi nhớ chủ động (Active Recall) và 
+                                luyện tập có chủ đích (Deliberate Practice).
+                            </p>
+                            
+                            <h3>Phương pháp Recall Typing Practice</h3>
+                            <p>
+                                Thay vì chỉ đọc hoặc chép lại văn bản, người học sẽ:
+                            </p>
+                            <ul>
+                                <li><strong>Đọc và ghi nhớ</strong> nội dung bài mẫu</li>
+                                <li><strong>Che đi bài gốc</strong> và nhập lại hoàn toàn từ trí nhớ</li>
+                                <li><strong>So sánh kết quả</strong> để phát hiện điểm yếu</li>
+                            </ul>
+                            
+                            <h3>Lợi ích</h3>
+                            <ul>
+                                <li>🧠 <strong>Tăng cường trí nhớ:</strong> Active Recall giúp não bộ ghi nhớ sâu hơn</li>
+                                <li>✍️ <strong>Cải thiện kỹ năng viết:</strong> Luyện tập có ý thức về cấu trúc câu, từ vựng</li>
+                                <li>⚡ <strong>Tăng tốc độ gõ:</strong> Luyện tập thường xuyên giúp đánh máy nhanh và chính xác hơn</li>
+                                <li>🎯 <strong>Học tập chủ động:</strong> Tự phát hiện và sửa lỗi của bản thân</li>
+                                <li>📈 <strong>Theo dõi tiến độ:</strong> Hệ thống thống kê chi tiết giúp đo lường sự tiến bộ</li>
+                            </ul>
+                            
+                            <h3>Cách sử dụng hiệu quả</h3>
+                            <ol>
+                                <li>Chọn hoặc tạo bài luyện phù hợp với trình độ</li>
+                                <li>Đọc kỹ bài mẫu, chú ý cấu trúc và từ vựng</li>
+                                <li>Che bài gốc và nhập lại từ trí nhớ</li>
+                                <li>Xem kết quả và phân tích lỗi sai</li>
+                                <li>Luyện lại cho đến khi đạt độ chính xác cao</li>
+                                <li>Học đều đặn mỗi ngày ít nhất 10 phút để duy trì Streak</li>
+                            </ol>
+                        </div>
+                        
+                        <div class="about-section">
+                            <h2>Chia sẻ WriteForce</h2>
+                            <p class="text-center">Quét mã QR để truy cập WriteForce</p>
+                            <div class="qr-container">
+                                <div id="qr-code"></div>
+                            </div>
+                            <p class="text-center mt-2">
+                                <a href="#" id="copy-link" class="btn btn-secondary">
+                                    📋 Copy link
+                                </a>
+                            </p>
+                        </div>
+                        
+                        <div class="about-section text-center">
+                            <p style="color: var(--text-secondary);">
+                                Made with ❤️ for English learners<br>
+                                Version 1.0.0 | © 2024 WriteForce
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Modals will be dynamically created here -->
+    
+    <script>
+        // ============================================
+        // FIREBASE CONFIGURATION
+        // ============================================
+        // TODO: Replace with your Firebase config
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        
+        // Initialize Firebase (only if config is valid)
+        let useFirebase = false;
+        try {
+            if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+                firebase.initializeApp(firebaseConfig);
+                useFirebase = true;
+            }
+        } catch (error) {
+            console.log("Firebase not configured, using localStorage mode");
+        }
+        
+        // ============================================
+        // GLOBAL STATE
+        // ============================================
+        const AppState = {
+            currentUser: null,
+            isGuest: false,
+            currentTab: 'dashboard',
+            lessons: [],
+            practiceHistory: [],
+            userStats: {
+                totalHours: 0,
+                totalLessons: 0,
+                currentStreak: 0,
+                avgAccuracy: 0,
+                lastPracticeDate: null,
+                streakDates: [],
+                weeklyData: [],
+                accuracyData: []
+            },
+            practiceSettings: {
+                mode: 'hidden',
+                scope: 'sentence',
+                grading: 'practice',
+                strictness: 'strict'
+            },
+            currentPractice: null,
+            practiceTimer: null,
+            practiceStartTime: null,
+            practiceDuration: 0
+        };
+        
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: '✅',
+                error: '❌',
+                info: 'ℹ️'
+            };
+            
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+        
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('vi-VN');
+        }
+        
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substr(0, 2);
+        }
+        
+        // ============================================
+        // STORAGE FUNCTIONS
+        // ============================================
+        function saveToStorage(key, data) {
+            if (AppState.isGuest) {
+                localStorage.setItem(`writeforce_${key}`, JSON.stringify(data));
+            } else if (useFirebase && AppState.currentUser) {
+                firebase.firestore().collection('users')
+                    .doc(AppState.currentUser.uid)
+                    .set({ [key]: data }, { merge: true });
+            }
+        }
+        
+        async function loadFromStorage(key) {
+            if (AppState.isGuest) {
+                const data = localStorage.getItem(`writeforce_${key}`);
+                return data ? JSON.parse(data) : null;
+            } else if (useFirebase && AppState.currentUser) {
+                const doc = await firebase.firestore().collection('users')
+                    .doc(AppState.currentUser.uid).get();
+                return doc.exists ? doc.data()[key] : null;
+            }
+            return null;
+        }
+        
+        // ============================================
+        // AUTH FUNCTIONS
+        // ============================================
+        async function handleLogin(email, password) {
+            try {
+                if (useFirebase) {
+                    const result = await firebase.auth().signInWithEmailAndPassword(email, password);
+                    AppState.currentUser = result.user;
+                } else {
+                    // Mock authentication
+                    AppState.currentUser = { email, displayName: email.split('@')[0] };
+                }
+                await initializeApp();
+                showToast('Đăng nhập thành công!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        async function handleRegister(name, email, password, confirmPassword) {
+            if (password !== confirmPassword) {
+                showToast('Mật khẩu không khớp!', 'error');
+                return;
+            }
+            
+            try {
+                if (useFirebase) {
+                    const result = await firebase.auth().createUserWithEmailAndPassword(email, password);
+                    await result.user.updateProfile({ displayName: name });
+                    AppState.currentUser = result.user;
+                } else {
+                    // Mock authentication
+                    AppState.currentUser = { email, displayName: name };
+                }
+                await initializeApp();
+                showToast('Đăng ký thành công!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        async function handleGoogleLogin() {
+            try {
+                if (useFirebase) {
+                    const provider = new firebase.auth.GoogleAuthProvider();
+                    const result = await firebase.auth().signInWithPopup(provider);
+                    AppState.currentUser = result.user;
+                } else {
+                    AppState.currentUser = { email: 'google@user.com', displayName: 'Google User' };
+                }
+                await initializeApp();
+                showToast('Đăng nhập thành công!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        async function handleForgotPassword(email) {
+            try {
+                if (useFirebase) {
+                    await firebase.auth().sendPasswordResetEmail(email);
+                }
+                showToast('Email đặt lại mật khẩu đã được gửi!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        function handleGuestMode() {
+            AppState.isGuest = true;
+            AppState.currentUser = { displayName: 'Guest User', email: 'guest@writeforce.app' };
+            initializeApp();
+            showToast('Chào mừng đến với WriteForce!', 'success');
+        }
+        
+        function handleLogout() {
+            if (useFirebase && !AppState.isGuest) {
+                firebase.auth().signOut();
+            }
+            AppState.currentUser = null;
+            AppState.isGuest = false;
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('app-screen').classList.add('hidden');
+            showToast('Đã đăng xuất!', 'info');
+        }
+        
+        // ============================================
+        // APP INITIALIZATION
+        // ============================================
+        async function initializeApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            
+            // Load user data
+            await loadUserData();
+            
+            // Update UI
+            updateUserInfo();
+            renderDashboard();
+            renderLessons();
+            
+            // Initialize QR Code
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(document.getElementById('qr-code'), {
+                    text: window.location.href,
+                    width: 200,
+                    height: 200
+                });
+            }
+        }
+        
+        async function loadUserData() {
+            // Load lessons
+            const lessons = await loadFromStorage('lessons');
+            if (lessons) {
+                AppState.lessons = lessons;
+            } else {
+                // Add sample lessons for new users
+                AppState.lessons = getSampleLessons();
+                saveToStorage('lessons', AppState.lessons);
+            }
+            
+            // Load stats
+            const stats = await loadFromStorage('stats');
+            if (stats) {
+                AppState.userStats = { ...AppState.userStats, ...stats };
+            }
+            
+            // Load practice history
+            const history = await loadFromStorage('practiceHistory');
+            if (history) {
+                AppState.practiceHistory = history;
+            }
+        }
+        
+        function getSampleLessons() {
+            return [
+                {
+                    id: generateId(),
+                    title: "Introduction to English Learning",
+                    content: "Learning English is an exciting journey. It opens doors to new opportunities and connections around the world. Start with simple sentences and gradually build your vocabulary.",
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    practiceCount: 0,
+                    lastPracticed: null
+                },
+                {
+                    id: generateId(),
+                    title: "Daily Routine",
+                    content: "I wake up at seven o'clock every morning. After brushing my teeth, I have breakfast with my family. Then I go to work by bus. In the evening, I enjoy reading books and listening to music.",
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    practiceCount: 0,
+                    lastPracticed: null
+                }
+            ];
+        }
+        
+        function updateUserInfo() {
+            const userName = AppState.currentUser.displayName || 'User';
+            document.getElementById('user-name').textContent = userName;
+            document.getElementById('user-avatar').textContent = getInitials(userName);
+            
+            // Update rank
+            const rank = getCurrentRank();
+            document.getElementById('user-rank').textContent = rank.name;
+        }
+        
+        // ============================================
+        // RANK SYSTEM
+        // ============================================
+        const RANKS = [
+            { name: 'Tân binh', hours: 0, icon: '🎖️' },
+            { name: 'Binh nhì', hours: 10, icon: '🪖' },
+            { name: 'Binh nhất', hours: 50, icon: '⭐' },
+            { name: 'Hạ sĩ', hours: 100, icon: '🎗️' },
+            { name: 'Trung sĩ', hours: 200, icon: '🏅' },
+            { name: 'Thượng sĩ', hours: 500, icon: '🎖️' },
+            { name: 'Thiếu úy', hours: 1000, icon: '⚜️' },
+            { name: 'Trung úy', hours: 2000, icon: '👑' },
+            { name: 'Đại úy', hours: 5000, icon: '💎' },
+            { name: 'Thiếu tá', hours: 10000, icon: '🏆' }
+        ];
+        
+        function getCurrentRank() {
+            const hours = AppState.userStats.totalHours;
+            for (let i = RANKS.length - 1; i >= 0; i--) {
+                if (hours >= RANKS[i].hours) {
+                    return {
+                        ...RANKS[i],
+                        next: RANKS[i + 1] || null,
+                        progress: RANKS[i + 1] ? (hours - RANKS[i].hours) / (RANKS[i + 1].hours - RANKS[i].hours) * 100 : 100
+                    };
+                }
+            }
+            return RANKS[0];
+        }
+        
+        // ============================================
+        // DASHBOARD RENDERING
+        // ============================================
+        function renderDashboard() {
+            // Update stats
+            document.getElementById('total-hours').textContent = AppState.userStats.totalHours.toFixed(1);
+            document.getElementById('current-streak').textContent = AppState.userStats.currentStreak;
+            document.getElementById('total-lessons').textContent = AppState.practiceHistory.length;
+            document.getElementById('avg-accuracy').textContent = AppState.userStats.avgAccuracy.toFixed(0) + '%';
+            
+            // Update rank display
+            const rank = getCurrentRank();
+            document.getElementById('current-rank-badge').textContent = rank.icon;
+            document.getElementById('current-rank-name').textContent = rank.name;
+            document.getElementById('current-rank-hours').textContent = `${AppState.userStats.totalHours.toFixed(1)} giờ học`;
+            
+            if (rank.next) {
+                document.getElementById('rank-progress-fill').style.width = rank.progress + '%';
+                document.getElementById('rank-progress-text').textContent = 
+                    `${AppState.userStats.totalHours.toFixed(1)} / ${rank.next.hours} giờ`;
+            } else {
+                document.getElementById('rank-progress-fill').style.width = '100%';
+                document.getElementById('rank-progress-text').textContent = 'Cấp bậc tối đa!';
+            }
+            
+            // Render charts
+            renderCharts();
+            
+            // Render calendar
+            renderCalendar();
+        }
+        
+        function renderCharts() {
+            // Weekly chart
+            const weeklyCtx = document.getElementById('weekly-chart');
+            if (weeklyCtx && typeof Chart !== 'undefined') {
+                new Chart(weeklyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+                        datasets: [{
+                            label: 'Phút học',
+                            data: [30, 45, 20, 60, 40, 25, 50],
+                            backgroundColor: getComputedStyle(document.documentElement)
+                                .getPropertyValue('--primary').trim()
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+            
+            // Accuracy chart
+            const accuracyCtx = document.getElementById('accuracy-chart');
+            if (accuracyCtx && typeof Chart !== 'undefined') {
+                new Chart(accuracyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'],
+                        datasets: [{
+                            label: 'Độ chính xác (%)',
+                            data: [75, 82, 88, 92],
+                            borderColor: getComputedStyle(document.documentElement)
+                                .getPropertyValue('--primary').trim(),
+                            backgroundColor: 'rgba(128, 150, 113, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+            
+            // Add day headers
+            const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            days.forEach(day => {
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day header';
+                cell.textContent = day;
+                grid.appendChild(cell);
+            });
+            
+            // Get current month
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            
+            // Update month display
+            document.getElementById('calendar-month').textContent = 
+                new Date(year, month).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' });
+            
+            // Get first day of month
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            // Add empty cells for days before month starts
+            for (let i = 0; i < firstDay; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day';
+                grid.appendChild(cell);
+            }
+            
+            // Add days
+            const today = now.getDate();
+            const streakDates = AppState.userStats.streakDates || [];
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day';
+                cell.textContent = day;
+                
+                const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                if (streakDates.includes(dateStr)) {
+                    cell.classList.add('active');
+                }
+                
+                if (day === today) {
+                    cell.classList.add('today');
+                }
+                
+                grid.appendChild(cell);
+            }
+        }
+        
+        // ============================================
+        // LESSONS MANAGEMENT
+        // ============================================
+        function renderLessons() {
+            const grid = document.getElementById('lessons-grid');
+            const empty = document.getElementById('lessons-empty');
+            
+            if (AppState.lessons.length === 0) {
+                grid.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            grid.classList.remove('hidden');
+            empty.classList.add('hidden');
+            
+            grid.innerHTML = AppState.lessons.map(lesson => `
+                <div class="lesson-card" data-id="${lesson.id}">
+                    <div class="lesson-card-header">
+                        <div class="lesson-title">${lesson.title}</div>
+                        <div class="lesson-meta">
+                            <span>📅 ${formatDate(lesson.createdAt)}</span>
+                            <span>🔄 ${lesson.practiceCount} lần</span>
+                        </div>
+                    </div>
+                    <div class="lesson-content-preview">
+                        ${lesson.content.substring(0, 150)}${lesson.content.length > 150 ? '...' : ''}
+                    </div>
+                    <div class="lesson-actions">
+                        <button class="btn btn-sm btn-primary practice-lesson-btn" data-id="${lesson.id}">
+                            ✏️ Luyện tập
+                        </button>
+                        <button class="btn btn-sm btn-secondary edit-lesson-btn" data-id="${lesson.id}">
+                            ✏️ Sửa
+                        </button>
+                        <button class="btn btn-sm btn-secondary duplicate-lesson-btn" data-id="${lesson.id}">
+                            📋 Nhân bản
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-lesson-btn" data-id="${lesson.id}">
+                            🗑️ Xóa
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Update practice lesson select
+            updatePracticeLessonSelect();
+        }
+        
+        function updatePracticeLessonSelect() {
+            const select = document.getElementById('practice-lesson-select');
+            select.innerHTML = '<option value="">-- Chọn bài --</option>' +
+                AppState.lessons.map(lesson => 
+                    `<option value="${lesson.id}">${lesson.title}</option>`
+                ).join('');
+        }
+        
+        function showLessonModal(lesson = null) {
+            const isEdit = lesson !== null;
+            const modal = createModal({
+                title: isEdit ? 'Chỉnh sửa bài' : 'Thêm bài mới',
+                content: `
+                    <div class="form-group">
+                        <label>Tiêu đề</label>
+                        <input type="text" id="lesson-title" class="w-full" 
+                            style="padding: 0.875rem; border: 2px solid var(--border-color); border-radius: 8px; 
+                            font-family: 'K2D', sans-serif; font-size: 1rem; background: var(--bg-primary); 
+                            color: var(--text-primary);"
+                            value="${isEdit ? lesson.title : ''}" placeholder="Nhập tiêu đề bài...">
+                    </div>
+                    <div class="form-group mt-3">
+                        <label>Nội dung</label>
+                        <textarea id="lesson-content" rows="10" class="w-full"
+                            style="padding: 0.875rem; border: 2px solid var(--border-color); border-radius: 8px; 
+                            font-family: 'K2D', sans-serif; font-size: 1rem; background: var(--bg-primary); 
+                            color: var(--text-primary); resize: vertical;"
+                            placeholder="Nhập nội dung bài...">${isEdit ? lesson.content : ''}</textarea>
+                    </div>
+                `,
+                buttons: [
+                    {
+                        text: 'Hủy',
+                        className: 'btn-secondary',
+                        onClick: () => modal.close()
+                    },
+                    {
+                        text: isEdit ? 'Cập nhật' : 'Thêm',
+                        className: 'btn-primary',
+                        onClick: () => {
+                            const title = document.getElementById('lesson-title').value.trim();
+                            const content = document.getElementById('lesson-content').value.trim();
+                            
+                            if (!title || !content) {
+                                showToast('Vui lòng điền đầy đủ thông tin!', 'error');
+                                return;
+                            }
+                            
+                            if (isEdit) {
+                                updateLesson(lesson.id, { title, content });
+                            } else {
+                                addLesson(title, content);
+                            }
+                            
+                            modal.close();
+                        }
+                    }
+                ]
+            });
+        }
+        
+        function addLesson(title, content) {
+            const lesson = {
+                id: generateId(),
+                title,
+                content,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                practiceCount: 0,
+                lastPracticed: null
+            };
+            
+            AppState.lessons.push(lesson);
+            saveToStorage('lessons', AppState.lessons);
+            renderLessons();
+            showToast('Đã thêm bài mới!', 'success');
+        }
+        
+        function updateLesson(id, updates) {
+            const lesson = AppState.lessons.find(l => l.id === id);
+            if (lesson) {
+                Object.assign(lesson, updates, { updatedAt: Date.now() });
+                saveToStorage('lessons', AppState.lessons);
+                renderLessons();
+                showToast('Đã cập nhật bài!', 'success');
+            }
+        }
+        
+        function deleteLesson(id) {
+            const modal = createModal({
+                title: 'Xác nhận xóa',
+                content: '<p>Bạn có chắc chắn muốn xóa bài này?</p>',
+                buttons: [
+                    {
+                        text: 'Hủy',
+                        className: 'btn-secondary',
+                        onClick: () => modal.close()
+                    },
+                    {
+                        text: 'Xóa',
+                        className: 'btn-danger',
+                        onClick: () => {
+                            AppState.lessons = AppState.lessons.filter(l => l.id !== id);
+                            saveToStorage('lessons', AppState.lessons);
+                            renderLessons();
+                            showToast('Đã xóa bài!', 'success');
+                            modal.close();
+                        }
+                    }
+                ]
+            });
+        }
+        
+        function duplicateLesson(id) {
+            const lesson = AppState.lessons.find(l => l.id === id);
+            if (lesson) {
+                addLesson(lesson.title + ' (Copy)', lesson.content);
+            }
+        }
+        
+        // ============================================
+        // PRACTICE FUNCTIONS
+        // ============================================
+        function startPractice() {
+            const lessonId = document.getElementById('practice-lesson-select').value;
+            if (!lessonId) {
+                showToast('Vui lòng chọn bài luyện!', 'error');
+                return;
+            }
+            
+            const lesson = AppState.lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+            
+            // Prepare content based on scope
+            let content = lesson.content;
+            const scope = AppState.practiceSettings.scope;
+            
+            if (scope === 'sentence') {
+                const sentences = content.split(/[.!?]+/).filter(s => s.trim());
+                content = sentences[0] + '.';
+            } else if (scope === 'paragraph') {
+                const paragraphs = content.split('\n\n').filter(p => p.trim());
+                content = paragraphs[0];
+            }
+            
+            AppState.currentPractice = {
+                lesson,
+                content: content.trim(),
+                userInput: '',
+                startTime: Date.now(),
+                endTime: null
+            };
+            
+            // Update UI
+            document.getElementById('practice-setup').classList.add('hidden');
+            document.getElementById('practice-active').classList.remove('hidden');
+            document.getElementById('reference-text').textContent = AppState.currentPractice.content;
+            document.getElementById('practice-input').value = '';
+            document.getElementById('practice-input').focus();
+            
+            // Handle display mode
+            const mode = AppState.practiceSettings.mode;
+            const area = document.getElementById('practice-area');
+            const refPanel = document.getElementById('reference-panel');
+            
+            if (mode === 'hidden') {
+                area.classList.add('hidden-mode');
+                refPanel.classList.add('hidden');
+            } else if (mode === 'read-hide-write') {
+                area.classList.add('side-by-side');
+                setTimeout(() => {
+                    refPanel.classList.add('hidden');
+                    showToast('Bài mẫu đã được ẩn. Hãy nhập lại từ trí nhớ!', 'info');
+                }, 5000); // 5 seconds to read
+            } else {
+                area.classList.remove('hidden-mode');
+                area.classList.add('side-by-side');
+                refPanel.classList.remove('hidden');
+            }
+            
+            // Start timer
+            let seconds = 0;
+            AppState.practiceTimer = setInterval(() => {
+                seconds++;
+                document.getElementById('practice-timer').textContent = formatTime(seconds);
+            }, 1000);
+        }
+        
+        function submitPractice() {
+            if (!AppState.currentPractice) return;
+            
+            // Stop timer
+            clearInterval(AppState.practiceTimer);
+            AppState.currentPractice.endTime = Date.now();
+            AppState.currentPractice.userInput = document.getElementById('practice-input').value;
+            
+            // Calculate duration in minutes
+            const duration = (AppState.currentPractice.endTime - AppState.currentPractice.startTime) / 1000 / 60;
+            AppState.practiceDuration += duration;
+            
+            // Calculate results
+            const results = calculateResults(
+                AppState.currentPractice.content,
+                AppState.currentPractice.userInput
+            );
+            
+            // Update stats
+            updateStats(results, duration);
+            
+            // Show results
+            showResults(results);
+            
+            // Update lesson stats
+            const lesson = AppState.currentPractice.lesson;
+            lesson.practiceCount++;
+            lesson.lastPracticed = Date.now();
+            saveToStorage('lessons', AppState.lessons);
+            
+            // Save practice history
+            AppState.practiceHistory.push({
+                lessonId: lesson.id,
+                date: Date.now(),
+                duration,
+                accuracy: results.accuracy,
+                wpm: results.wpm
+            });
+            saveToStorage('practiceHistory', AppState.practiceHistory);
+        }
+        
+        function calculateResults(original, input) {
+            const strictMode = AppState.practiceSettings.strictness === 'strict';
+            
+            if (strictMode) {
+                // Character by character comparison
+                let correct = 0;
+                const maxLength = Math.max(original.length, input.length);
+                
+                for (let i = 0; i < maxLength; i++) {
+                    if (original[i] === input[i]) correct++;
+                }
+                
+                const accuracy = (correct / original.length) * 100;
+                
+                return {
+                    accuracy: Math.round(accuracy),
+                    correct: correct,
+                    wrong: input.length - correct,
+                    missing: original.length - input.length,
+                    extra: Math.max(0, input.length - original.length),
+                    wpm: calculateWPM(input, AppState.currentPractice.endTime - AppState.currentPractice.startTime),
+                    comparison: generateComparison(original, input, strictMode)
+                };
+            } else {
+                // Word by word comparison
+                const originalWords = original.toLowerCase().split(/\s+/);
+                const inputWords = input.toLowerCase().split(/\s+/);
+                
+                let correct = 0;
+                let wrong = 0;
+                let missing = 0;
+                
+                originalWords.forEach((word, i) => {
+                    if (inputWords[i] === word) {
+                        correct++;
+                    } else if (inputWords[i]) {
+                        wrong++;
+                    } else {
+                        missing++;
+                    }
+                });
+                
+                const extra = Math.max(0, inputWords.length - originalWords.length);
+                const accuracy = (correct / originalWords.length) * 100;
+                
+                return {
+                    accuracy: Math.round(accuracy),
+                    correct,
+                    wrong,
+                    missing,
+                    extra,
+                    wpm: calculateWPM(input, AppState.currentPractice.endTime - AppState.currentPractice.startTime),
+                    comparison: generateComparison(original, input, strictMode)
+                };
+            }
+        }
+        
+        function calculateWPM(text, timeMs) {
+            const words = text.split(/\s+/).length;
+            const minutes = timeMs / 1000 / 60;
+            return Math.round(words / minutes);
+        }
+        
+        function generateComparison(original, input, strictMode) {
+            if (strictMode) {
+                let html = '';
+                const maxLength = Math.max(original.length, input.length);
+                
+                for (let i = 0; i < maxLength; i++) {
+                    const origChar = original[i] || '';
+                    const inputChar = input[i] || '';
+                    
+                    if (origChar === inputChar) {
+                        html += `<span class="text-correct">${origChar}</span>`;
+                    } else if (!inputChar) {
+                        html += `<span class="text-missing">${origChar}</span>`;
+                    } else {
+                        html += `<span class="text-wrong">${inputChar}</span>`;
+                    }
+                }
+                
+                return html;
+            } else {
+                const originalWords = original.split(/\s+/);
+                const inputWords = input.split(/\s+/);
+                let html = '';
+                
+                originalWords.forEach((word, i) => {
+                    const inputWord = inputWords[i] || '';
+                    
+                    if (word.toLowerCase() === inputWord.toLowerCase()) {
+                        html += `<span class="text-correct">${word}</span> `;
+                    } else if (!inputWord) {
+                        html += `<span class="text-missing">${word}</span> `;
+                    } else {
+                        html += `<span class="text-wrong">${inputWord}</span> `;
+                    }
+                });
+                
+                return html;
+            }
+        }
+        
+        function updateStats(results, duration) {
+            // Update total hours
+            AppState.userStats.totalHours += duration / 60;
+            
+            // Update average accuracy
+            const histories = AppState.practiceHistory;
+            const totalAcc = histories.reduce((sum, h) => sum + h.accuracy, 0) + results.accuracy;
+            AppState.userStats.avgAccuracy = totalAcc / (histories.length + 1);
+            
+            // Update streak
+            const today = new Date().toISOString().split('T')[0];
+            if (!AppState.userStats.streakDates) {
+                AppState.userStats.streakDates = [];
+            }
+            
+            if (!AppState.userStats.streakDates.includes(today)) {
+                AppState.userStats.streakDates.push(today);
+                
+                // Calculate streak
+                const dates = AppState.userStats.streakDates.sort();
+                let streak = 1;
+                for (let i = dates.length - 1; i > 0; i--) {
+                    const current = new Date(dates[i]);
+                    const prev = new Date(dates[i - 1]);
+                    const diffDays = (current - prev) / (1000 * 60 * 60 * 24);
+                    
+                    if (diffDays === 1) {
+                        streak++;
+                    } else {
+                        break;
+                    }
+                }
+                AppState.userStats.currentStreak = streak;
+            }
+            
+            saveToStorage('stats', AppState.userStats);
+        }
+        
+        function showResults(results) {
+            document.getElementById('practice-active').classList.add('hidden');
+            document.getElementById('practice-results').classList.remove('hidden');
+            
+            document.getElementById('results-accuracy').textContent = results.accuracy + '%';
+            document.getElementById('result-correct').textContent = results.correct;
+            document.getElementById('result-wrong').textContent = results.wrong;
+            document.getElementById('result-missing').textContent = results.missing;
+            
+            const duration = (AppState.currentPractice.endTime - AppState.currentPractice.startTime) / 1000;
+            document.getElementById('result-time').textContent = formatTime(Math.floor(duration));
+            document.getElementById('result-wpm').textContent = results.wpm;
+            
+            // Set grade
+            let grade = 'Cần cố gắng';
+            if (results.accuracy >= 95) grade = 'Xuất sắc!';
+            else if (results.accuracy >= 85) grade = 'Rất tốt!';
+            else if (results.accuracy >= 75) grade = 'Tốt!';
+            else if (results.accuracy >= 60) grade = 'Khá';
+            
+            document.getElementById('results-grade').textContent = grade;
+            
+            // Show comparison
+            document.getElementById('comparison-text').innerHTML = results.comparison;
+        }
+        
+        function resetPractice() {
+            document.getElementById('practice-setup').classList.remove('hidden');
+            document.getElementById('practice-active').classList.add('hidden');
+            document.getElementById('practice-results').classList.add('hidden');
+            
+            if (AppState.practiceTimer) {
+                clearInterval(AppState.practiceTimer);
+            }
+            
+            AppState.currentPractice = null;
+            document.getElementById('practice-timer').textContent = '00:00';
+        }
+        
+        // ============================================
+        // ACHIEVEMENTS RENDERING
+        // ============================================
+        function renderAchievements() {
+            // Render rank timeline
+            const timeline = document.getElementById('rank-timeline');
+            const currentHours = AppState.userStats.totalHours;
+            
+            timeline.innerHTML = RANKS.map((rank, index) => {
+                const isCompleted = currentHours >= rank.hours;
+                const isCurrent = !isCompleted && (index === 0 || currentHours >= RANKS[index - 1].hours);
+                
+                return `
+                    <div class="timeline-item ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}">
+                        <div class="timeline-marker">${rank.icon}</div>
+                        <div class="timeline-content">
+                            <div class="timeline-rank">${rank.name}</div>
+                            <div class="timeline-hours">Yêu cầu: ${rank.hours} giờ</div>
+                            ${isCompleted ? '<div class="text-success">✅ Đã đạt</div>' : ''}
+                            ${isCurrent ? `<div class="progress-bar mt-2">
+                                <div class="progress-fill" style="width: ${((currentHours - RANKS[index - 1].hours) / (rank.hours - RANKS[index - 1].hours) * 100)}%"></div>
+                            </div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Render badges
+            const badges = [
+                { name: 'First Step', icon: '👶', requirement: 'Hoàn thành bài đầu tiên', unlocked: AppState.practiceHistory.length > 0 },
+                { name: 'Consistent Learner', icon: '🔥', requirement: 'Streak 7 ngày', unlocked: AppState.userStats.currentStreak >= 7 },
+                { name: 'Speed Demon', icon: '⚡', requirement: 'Đạt 60 WPM', unlocked: AppState.practiceHistory.some(h => h.wpm >= 60) },
+                { name: 'Perfectionist', icon: '💯', requirement: '95% accuracy', unlocked: AppState.practiceHistory.some(h => h.accuracy >= 95) },
+                { name: 'Marathon Runner', icon: '🏃', requirement: '10 giờ học', unlocked: AppState.userStats.totalHours >= 10 },
+                { name: 'Dedicated', icon: '💪', requirement: '50 giờ học', unlocked: AppState.userStats.totalHours >= 50 }
+            ];
+            
+            const badgeCollection = document.getElementById('badge-collection');
+            badgeCollection.innerHTML = badges.map(badge => `
+                <div class="badge-item ${badge.unlocked ? 'unlocked' : 'locked'}">
+                    <div class="badge-icon">${badge.icon}</div>
+                    <div class="badge-name">${badge.name}</div>
+                    <div class="badge-requirement">${badge.requirement}</div>
+                </div>
+            `).join('');
+        }
+        
+        // ============================================
+        // MODAL UTILITY
+        // ============================================
+        function createModal({ title, content, buttons = [] }) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            
+            overlay.innerHTML = `
+                <div class="modal">
+                    <div class="modal-header">
+                        <h2 class="modal-title">${title}</h2>
+                        <button class="modal-close">×</button>
+                    </div>
+                    <div class="modal-body">
+                        ${content}
+                    </div>
+                    <div class="modal-footer">
+                        ${buttons.map(btn => 
+                            `<button class="btn ${btn.className}">${btn.text}</button>`
+                        ).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            const modal = overlay.querySelector('.modal');
+            const closeBtn = overlay.querySelector('.modal-close');
+            
+            const close = () => {
+                overlay.remove();
+            };
+            
+            closeBtn.onclick = close;
+            overlay.onclick = (e) => {
+                if (e.target === overlay) close();
+            };
+            
+            buttons.forEach((btn, i) => {
+                const btnEl = overlay.querySelectorAll('.modal-footer .btn')[i];
+                btnEl.onclick = btn.onClick;
+            });
+            
+            return { close };
+        }
+        
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Auth tabs
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    const tabName = tab.dataset.tab;
+                    document.getElementById('login-form').classList.toggle('hidden', tabName !== 'login');
+                    document.getElementById('register-form').classList.toggle('hidden', tabName !== 'register');
+                });
+            });
+            
+            // Login form
+            document.getElementById('login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                handleLogin(email, password);
+            });
+            
+            // Register form
+            document.getElementById('register-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('register-name').value;
+                const email = document.getElementById('register-email').value;
+                const password = document.getElementById('register-password').value;
+                const confirmPassword = document.getElementById('register-password-confirm').value;
+                handleRegister(name, email, password, confirmPassword);
+            });
+            
+            // Google login
+            document.getElementById('google-login').addEventListener('click', handleGoogleLogin);
+            
+            // Guest mode
+            document.getElementById('guest-mode-btn').addEventListener('click', handleGuestMode);
+            
+            // Forgot password
+            document.getElementById('forgot-password-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                const email = prompt('Nhập email của bạn:');
+                if (email) handleForgotPassword(email);
+            });
+            
+            // Logout
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // Theme toggle
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const html = document.documentElement;
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                html.setAttribute('data-theme', newTheme);
+                
+                document.getElementById('theme-icon').textContent = newTheme === 'dark' ? '☀️' : '🌙';
+                document.getElementById('theme-text').textContent = newTheme === 'dark' ? 'Light' : 'Dark';
+            });
+            
+            // Sidebar navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    
+                    const tab = item.dataset.tab;
+                    AppState.currentTab = tab;
+                    
+                    document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+                    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+                    
+                    // Update page title
+                    const titles = {
+                        dashboard: 'Dashboard',
+                        lessons: 'Quản lý bài',
+                        practice: 'Luyện tập',
+                        achievements: 'Thành tích',
+                        about: 'Về WriteForce'
+                    };
+                    document.getElementById('page-title').textContent = titles[tab];
+                    
+                    // Render tab content
+                    if (tab === 'achievements') renderAchievements();
+                    
+                    // Close sidebar on mobile
+                    if (window.innerWidth <= 768) {
+                        document.getElementById('sidebar').classList.remove('open');
+                    }
+                });
+            });
+            
+            // Menu toggle
+            document.getElementById('menu-toggle').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.add('open');
+            });
+            
+            document.getElementById('sidebar-close').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('open');
+            });
+            
+            // Lessons
+            document.getElementById('add-lesson-btn').addEventListener('click', () => showLessonModal());
+            document.getElementById('add-first-lesson').addEventListener('click', () => showLessonModal());
+            
+            document.getElementById('lessons-grid').addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                
+                const id = btn.dataset.id;
+                
+                if (btn.classList.contains('edit-lesson-btn')) {
+                    const lesson = AppState.lessons.find(l => l.id === id);
+                    showLessonModal(lesson);
+                } else if (btn.classList.contains('delete-lesson-btn')) {
+                    deleteLesson(id);
+                } else if (btn.classList.contains('duplicate-lesson-btn')) {
+                    duplicateLesson(id);
+                } else if (btn.classList.contains('practice-lesson-btn')) {
+                    // Switch to practice tab and select lesson
+                    document.querySelector('[data-tab="practice"]').click();
+                    document.getElementById('practice-lesson-select').value = id;
+                    document.getElementById('start-practice-btn').disabled = false;
+                }
+            });
+            
+            // Lesson search
+            document.getElementById('lesson-search').addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                document.querySelectorAll('.lesson-card').forEach(card => {
+                    const title = card.querySelector('.lesson-title').textContent.toLowerCase();
+                    const content = card.querySelector('.lesson-content-preview').textContent.toLowerCase();
+                    card.style.display = (title.includes(query) || content.includes(query)) ? '' : 'none';
+                });
+            });
+            
+            // Practice settings
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    AppState.practiceSettings.mode = btn.dataset.mode;
+                });
+            });
+            
+            document.querySelectorAll('[data-scope]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-scope]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    AppState.practiceSettings.scope = btn.dataset.scope;
+                });
+            });
+            
+            document.querySelectorAll('[data-grading]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-grading]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    AppState.practiceSettings.grading = btn.dataset.grading;
+                });
+            });
+            
+            document.querySelectorAll('[data-strictness]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-strictness]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    AppState.practiceSettings.strictness = btn.dataset.strictness;
+                });
+            });
+            
+            // Practice lesson select
+            document.getElementById('practice-lesson-select').addEventListener('change', (e) => {
+                document.getElementById('start-practice-btn').disabled = !e.target.value;
+            });
+            
+            // Practice controls
+            document.getElementById('start-practice-btn').addEventListener('click', startPractice);
+            document.getElementById('submit-practice-btn').addEventListener('click', submitPractice);
+            document.getElementById('cancel-practice-btn').addEventListener('click', resetPractice);
+            document.getElementById('practice-again-btn').addEventListener('click', () => {
+                resetPractice();
+                startPractice();
+            });
+            document.getElementById('new-practice-btn').addEventListener('click', resetPractice);
+            
+            // Toggle reference
+            document.getElementById('toggle-reference').addEventListener('click', () => {
+                document.getElementById('reference-panel').classList.toggle('hidden');
+            });
+            
+            // Live feedback in practice mode
+            document.getElementById('practice-input').addEventListener('input', (e) => {
+                if (AppState.practiceSettings.grading !== 'practice') return;
+                
+                const input = e.target.value;
+                const reference = AppState.currentPractice.content;
+                
+                let feedback = '';
+                if (AppState.practiceSettings.strictness === 'strict') {
+                    const matches = input.split('').filter((char, i) => char === reference[i]).length;
+                    const accuracy = (matches / input.length * 100) || 0;
+                    feedback = `Độ chính xác: ${accuracy.toFixed(0)}%`;
+                } else {
+                    const inputWords = input.split(/\s+/);
+                    const refWords = reference.split(/\s+/);
+                    const matches = inputWords.filter((word, i) => word.toLowerCase() === refWords[i]?.toLowerCase()).length;
+                    const accuracy = (matches / inputWords.length * 100) || 0;
+                    feedback = `Từ đúng: ${matches}/${inputWords.length} (${accuracy.toFixed(0)}%)`;
+                }
+                
+                document.getElementById('live-feedback').textContent = feedback;
+            });
+            
+            // Copy link
+            document.getElementById('copy-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                navigator.clipboard.writeText(window.location.href);
+                showToast('Đã copy link!', 'success');
+            });
+            
+            // Calendar navigation
+            let currentCalendarMonth = new Date();
+            
+            document.getElementById('prev-month').addEventListener('click', () => {
+                currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1);
+                renderCalendar();
+            });
+            
+            document.getElementById('next-month').addEventListener('click', () => {
+                currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1);
+                renderCalendar();
+            });
+        });
+    </script>
+</body>
+</html>
